@@ -1,0 +1,1282 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CosyVoice 本地合成台</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f7f7f8;
+      --panel: #ffffff;
+      --surface: #f9fafb;
+      --text: #202123;
+      --muted: #6b7280;
+      --line: #e5e7eb;
+      --line-strong: #d1d5db;
+      --primary: #10a37f;
+      --primary-dark: #0e8f70;
+      --danger: #b42318;
+      --ok: #087443;
+      --radius: 16px;
+      --radius-sm: 12px;
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    main {
+      width: min(1180px, calc(100vw - 32px));
+      margin: 0 auto;
+      padding: 20px 0 32px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      margin-bottom: 16px;
+      padding: 4px 2px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: 0;
+    }
+
+    .subtitle {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    section {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .form {
+      padding: 24px;
+      margin-top: 16px;
+    }
+
+    .top-panel {
+      display: grid;
+      grid-template-columns: minmax(180px, auto) minmax(0, 1fr);
+      gap: 16px;
+      align-items: center;
+      padding: 16px 24px;
+    }
+
+    label {
+      display: block;
+      margin: 0 0 6px;
+      color: #374151;
+      font-weight: 600;
+      font-size: 13px;
+    }
+
+    input,
+    select,
+    textarea {
+      width: 100%;
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-sm);
+      background: #fff;
+      color: var(--text);
+      font: inherit;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+    }
+
+    input {
+      height: 40px;
+      padding: 0 12px;
+    }
+
+    select {
+      height: 40px;
+      padding: 0 12px;
+      appearance: none;
+    }
+
+    textarea {
+      min-height: 300px;
+      resize: vertical;
+      padding: 12px;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(16, 163, 127, 0.14);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(190px, 0.9fr) minmax(250px, 1.2fr) minmax(170px, 0.7fr) minmax(230px, 0.9fr);
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .field {
+      margin-bottom: 16px;
+    }
+
+    .naming-bar {
+      display: grid;
+      grid-template-columns: auto minmax(220px, 360px) minmax(0, 1fr);
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 14px;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--surface);
+    }
+
+    .naming-bar label {
+      margin: 0;
+      white-space: nowrap;
+    }
+
+    .naming-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .voice-control {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 40px;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .icon-button {
+      min-width: 40px;
+      width: 40px;
+      padding: 0;
+      font-size: 17px;
+    }
+
+    .tuning-panel {
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      min-height: 40px;
+    }
+
+    .tuning-panel summary {
+      min-height: 40px;
+      display: flex;
+      align-items: center;
+      padding: 0 12px;
+      cursor: pointer;
+      color: #374151;
+      font-weight: 600;
+      list-style-position: inside;
+    }
+
+    .tuning-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      padding: 12px;
+    }
+
+    .range-field {
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      background: #fff;
+      min-width: 0;
+    }
+
+    .range-label {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      align-items: center;
+    }
+
+    input[type="range"] {
+      height: 22px;
+      padding: 0;
+      display: block;
+      max-width: 100%;
+    }
+
+    .task-list {
+      display: grid;
+      gap: 14px;
+      margin-top: 10px;
+    }
+
+    .task {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 16px;
+      background: var(--surface);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .task-row {
+      display: grid;
+      grid-template-columns: minmax(380px, 1.45fr) minmax(210px, 0.55fr) minmax(250px, 0.75fr) 112px;
+      gap: 14px;
+      align-items: start;
+    }
+
+    .task textarea {
+      min-height: 76px;
+    }
+
+    .task-result {
+      min-height: 76px;
+      margin-top: 0;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      background: #fff;
+      color: var(--muted);
+      word-break: break-word;
+    }
+
+    .task-result.ok {
+      border-color: rgba(16, 163, 127, 0.2);
+      background: #f0fdf8;
+      color: var(--ok);
+    }
+
+    .task-result.err {
+      border-color: rgba(180, 35, 24, 0.2);
+      background: #fff1f0;
+      color: var(--danger);
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    button,
+    a.button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 40px;
+      padding: 0 16px;
+      border: 0;
+      border-radius: var(--radius-sm);
+      background: var(--primary);
+      color: #fff;
+      font: inherit;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    button:hover,
+    a.button:hover {
+      background: var(--primary-dark);
+    }
+
+    button:active,
+    a.button:active {
+      transform: translateY(1px);
+    }
+
+    button.secondary {
+      border: 1px solid var(--line);
+      background: #fff;
+      color: #374151;
+    }
+
+    button.secondary:hover {
+      background: #f3f4f6;
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.62;
+      transform: none;
+    }
+
+    .check {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--muted);
+      font-weight: 500;
+      font-size: 13px;
+      user-select: none;
+    }
+
+    .check input {
+      width: 17px;
+      height: 17px;
+    }
+
+    .status {
+      min-height: 42px;
+      margin-top: 0;
+      padding: 10px 14px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      color: var(--muted);
+      word-break: break-word;
+    }
+
+    .status.ok {
+      border-color: rgba(16, 163, 127, 0.22);
+      background: #f0fdf8;
+      color: var(--ok);
+    }
+
+    .status.err {
+      border-color: rgba(180, 35, 24, 0.28);
+      background: #fff1f0;
+      color: var(--danger);
+    }
+
+    audio {
+      width: 100%;
+      margin-top: 8px;
+    }
+
+    .result-actions {
+      display: grid;
+      gap: 10px;
+    }
+
+    .task-actions {
+      display: grid;
+      gap: 10px;
+      align-content: start;
+    }
+
+    .task-actions button,
+    .task-actions .button {
+      width: 100%;
+      padding: 0 10px;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .meta {
+      display: grid;
+      gap: 4px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .meta strong {
+      display: inline;
+      color: #374151;
+      font-size: 13px;
+      margin-right: 6px;
+    }
+
+    details.help {
+      color: var(--muted);
+    }
+
+    details.help summary {
+      cursor: pointer;
+      color: #374151;
+      font-weight: 600;
+      list-style-position: inside;
+    }
+
+    dialog {
+      width: min(760px, calc(100vw - 28px));
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 0;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.14);
+    }
+
+    dialog::backdrop {
+      background: rgba(15, 23, 42, 0.28);
+    }
+
+    .dialog-body {
+      padding: 24px;
+    }
+
+    .dialog-head,
+    .dialog-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .profile-list {
+      display: grid;
+      gap: 12px;
+      margin: 16px 0;
+    }
+
+    .profile-row {
+      display: grid;
+      grid-template-columns: minmax(120px, 0.6fr) minmax(240px, 1.4fr) auto;
+      gap: 12px;
+      align-items: end;
+    }
+
+    .delete-file-list {
+      display: grid;
+      gap: 8px;
+      max-height: 220px;
+      overflow: auto;
+      margin: 16px 0;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+    }
+
+    .delete-file {
+      color: var(--muted);
+      font-size: 13px;
+      word-break: break-all;
+    }
+
+    .delete-file strong {
+      display: block;
+      color: #374151;
+      font-size: 13px;
+    }
+
+    .counter {
+      margin-left: auto;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    @media (max-width: 840px) {
+      main {
+        width: min(100vw - 20px, 680px);
+        padding-top: 14px;
+      }
+
+      header,
+      .top-panel,
+      .task-row {
+        display: block;
+      }
+
+      header {
+        margin-bottom: 12px;
+      }
+
+      header .check {
+        margin-top: 12px;
+      }
+
+      .top-panel,
+      .form {
+        padding: 16px;
+      }
+
+      .grid {
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+
+      .tuning-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .naming-bar,
+      .profile-row {
+        grid-template-columns: 1fr;
+      }
+
+      .naming-actions {
+        display: grid;
+        grid-template-columns: 1fr;
+      }
+
+      .task-row > * + * {
+        margin-top: 12px;
+      }
+
+      h1 {
+        font-size: 22px;
+      }
+
+      .controls {
+        align-items: stretch;
+      }
+
+      .controls button,
+      .controls .button {
+        width: 100%;
+      }
+
+      .counter {
+        margin-left: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div>
+        <h1>CosyVoice 本地合成台</h1>
+        <p class="subtitle">填写文案，选择克隆音色，一键生成本地 MP3。</p>
+      </div>
+      <label class="check">
+        <input id="rememberKey" type="checkbox">
+        记住 API Key
+      </label>
+    </header>
+
+    <section class="top-panel" aria-label="生成说明和状态">
+      <details class="help">
+        <summary>说明</summary>
+        <ul class="meta">
+          <li><strong>保存方式</strong>生成的音频会保存到当前目录的 outputs 文件夹。</li>
+          <li><strong>上次填写</strong>页面会自动保留音色、模型、每条文件名和文案。</li>
+          <li><strong>API Key</strong>只有勾选“记住 API Key”时才会保存在本机浏览器。</li>
+        </ul>
+      </details>
+      <div id="status" class="status">服务启动后，填好一条或多条任务并点击批量生成语音。</div>
+    </section>
+
+    <section class="form" aria-label="语音合成表单">
+        <div class="grid">
+          <div class="field">
+            <label for="apiKey">DashScope API Key</label>
+            <input id="apiKey" type="password" autocomplete="off" placeholder="sk-...">
+          </div>
+          <div class="field">
+            <label for="voice">克隆音色 ID</label>
+            <div class="voice-control">
+              <select id="voice"></select>
+              <button id="voiceSettings" class="secondary icon-button" type="button" title="配置音色">⚙</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="model">模型</label>
+            <select id="model">
+              <option value="auto">自动匹配音色</option>
+              <option value="cosyvoice-v3.5-plus">cosyvoice-v3.5-plus</option>
+              <option value="cosyvoice-v3.5-flash">cosyvoice-v3.5-flash</option>
+              <option value="cosyvoice-v3-plus">cosyvoice-v3-plus</option>
+              <option value="cosyvoice-v3-flash">cosyvoice-v3-flash</option>
+              <option value="cosyvoice-v2">cosyvoice-v2</option>
+              <option value="cosyvoice-v1">cosyvoice-v1</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>声音调节</label>
+            <details id="tuningPanel" class="tuning-panel">
+              <summary id="tuningSummary">音量 70 · 语速 1.00 · 音调 1.00</summary>
+              <div class="tuning-grid" aria-label="声音调节">
+                <div class="range-field">
+                  <label class="range-label" for="volume">音量 <span id="volumeValue">70</span></label>
+                  <input id="volume" type="range" min="0" max="100" step="1" value="70">
+                </div>
+                <div class="range-field">
+                  <label class="range-label" for="speechRate">语速 <span id="speechRateValue">1.00</span></label>
+                  <input id="speechRate" type="range" min="0.5" max="2" step="0.05" value="1">
+                </div>
+                <div class="range-field">
+                  <label class="range-label" for="pitchRate">音调 <span id="pitchRateValue">1.00</span></label>
+                  <input id="pitchRate" type="range" min="0.5" max="2" step="0.05" value="1">
+                </div>
+              </div>
+            </details>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>批量任务</label>
+          <div class="naming-bar">
+            <label for="namePrefix">统一音频名称</label>
+            <input id="namePrefix" type="text" placeholder="例如 cosyvoice_demo">
+            <div class="naming-actions">
+              <button id="applyNamePrefix" class="secondary" type="button">应用编号命名</button>
+              <button id="downloadAll" class="secondary" type="button">批量下载</button>
+              <button id="resetBatchTasks" class="secondary" type="button">批量删除</button>
+            </div>
+          </div>
+          <div id="taskList" class="task-list"></div>
+        </div>
+
+        <div class="controls">
+          <button id="generate" type="button">批量生成语音</button>
+          <button id="addTask" class="secondary" type="button">添加一条</button>
+          <button id="clearBlankTasks" class="secondary" type="button">清空空白项</button>
+          <button id="reset" class="secondary" type="button">恢复示例</button>
+          <button id="clearKey" class="secondary" type="button">清空已保存 Key</button>
+          <span id="counter" class="counter">0 字</span>
+        </div>
+    </section>
+
+    <dialog id="voiceDialog">
+      <div class="dialog-body">
+        <div class="dialog-head">
+          <h2 style="margin:0;font-size:18px;">音色配置</h2>
+          <button id="closeVoiceDialog" class="secondary icon-button" type="button">×</button>
+        </div>
+        <div id="voiceProfileList" class="profile-list"></div>
+        <div class="dialog-actions">
+          <button id="addVoiceProfile" class="secondary" type="button">添加音色</button>
+          <div class="controls" style="margin:0;">
+            <button id="saveVoiceProfiles" type="button">保存配置</button>
+          </div>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog id="deleteDialog">
+      <div class="dialog-body">
+        <div class="dialog-head">
+          <h2 id="deleteDialogTitle" style="margin:0;font-size:18px;">确认删除</h2>
+          <button id="cancelDeleteDialogTop" class="secondary icon-button" type="button">×</button>
+        </div>
+        <p id="deleteDialogMessage" class="subtitle" style="margin:10px 0 0;"></p>
+        <div id="deleteFileList" class="delete-file-list"></div>
+        <label class="check" style="margin:10px 0;">
+          <input id="deleteLocalFiles" type="checkbox">
+          同时删除 outputs 目录下对应的本地 MP3 文件
+        </label>
+        <div class="dialog-actions">
+          <button id="cancelDeleteDialog" class="secondary" type="button">取消</button>
+          <button id="confirmDeleteDialog" type="button">确认</button>
+        </div>
+      </div>
+    </dialog>
+  </main>
+
+  <script>
+    const defaults = {
+      apiKey: "",
+      voice: "",
+      selectedVoiceId: "",
+      voiceProfiles: [],
+      model: "auto",
+      namePrefix: "cosyvoice_demo",
+      volume: 70,
+      speechRate: 1,
+      pitchRate: 1,
+      tasks: [
+        {
+          outputName: "cosyvoice_demo_001.mp3",
+          text: "这是一段示例口播文案，可以替换成你自己的内容。"
+        },
+        {
+          outputName: "cosyvoice_demo_002.mp3",
+          text: ""
+        },
+        {
+          outputName: "cosyvoice_demo_003.mp3",
+          text: ""
+        },
+        {
+          outputName: "cosyvoice_demo_004.mp3",
+          text: ""
+        },
+        {
+          outputName: "cosyvoice_demo_005.mp3",
+          text: ""
+        }
+      ],
+      rememberKey: false
+    };
+
+    const ids = ["apiKey", "voice", "model", "namePrefix", "volume", "speechRate", "pitchRate", "rememberKey"];
+    const stateKey = "cosyvoice-web-ui-state";
+    const els = Object.fromEntries(ids.map((id) => [id, document.getElementById(id)]));
+    const generate = document.getElementById("generate");
+    const addTask = document.getElementById("addTask");
+    const applyNamePrefix = document.getElementById("applyNamePrefix");
+    const downloadAll = document.getElementById("downloadAll");
+    const resetBatchTasksButton = document.getElementById("resetBatchTasks");
+    const clearBlankTasks = document.getElementById("clearBlankTasks");
+    const reset = document.getElementById("reset");
+    const clearKey = document.getElementById("clearKey");
+    const statusBox = document.getElementById("status");
+    const counter = document.getElementById("counter");
+    const volumeValue = document.getElementById("volumeValue");
+    const speechRateValue = document.getElementById("speechRateValue");
+    const pitchRateValue = document.getElementById("pitchRateValue");
+    const taskList = document.getElementById("taskList");
+    const tuningSummary = document.getElementById("tuningSummary");
+    const voiceDialog = document.getElementById("voiceDialog");
+    const voiceSettings = document.getElementById("voiceSettings");
+    const closeVoiceDialog = document.getElementById("closeVoiceDialog");
+    const voiceProfileList = document.getElementById("voiceProfileList");
+    const addVoiceProfile = document.getElementById("addVoiceProfile");
+    const saveVoiceProfiles = document.getElementById("saveVoiceProfiles");
+    const deleteDialog = document.getElementById("deleteDialog");
+    const deleteDialogTitle = document.getElementById("deleteDialogTitle");
+    const deleteDialogMessage = document.getElementById("deleteDialogMessage");
+    const deleteFileList = document.getElementById("deleteFileList");
+    const deleteLocalFiles = document.getElementById("deleteLocalFiles");
+    const cancelDeleteDialogTop = document.getElementById("cancelDeleteDialogTop");
+    const cancelDeleteDialog = document.getElementById("cancelDeleteDialog");
+    const confirmDeleteDialog = document.getElementById("confirmDeleteDialog");
+    let tasks = structuredClone(defaults.tasks);
+    let voiceProfiles = [];
+    let generatedFiles = [];
+    let pendingDeletion = null;
+
+    function loadState() {
+      let saved = {};
+      try {
+        saved = JSON.parse(localStorage.getItem(stateKey) || "{}");
+      } catch {
+        saved = {};
+      }
+      const state = { ...defaults, ...saved };
+      if (!state.rememberKey) {
+        state.apiKey = "";
+      }
+      els.apiKey.value = state.apiKey || "";
+      els.model.value = state.model || defaults.model;
+      els.namePrefix.value = state.namePrefix || inferPrefixFromTasks(state.tasks) || defaults.namePrefix;
+      els.volume.value = state.volume ?? defaults.volume;
+      els.speechRate.value = state.speechRate ?? defaults.speechRate;
+      els.pitchRate.value = state.pitchRate ?? defaults.pitchRate;
+      els.rememberKey.checked = Boolean(state.rememberKey);
+      voiceProfiles = normalizeVoiceProfiles(state.voiceProfiles, state.voice);
+      renderVoiceOptions(state.selectedVoiceId || state.voice || voiceProfiles[0]?.id || "");
+      if (Array.isArray(state.tasks) && state.tasks.length > 0) {
+        tasks = state.tasks.map((task) => ({
+          outputName: task.outputName || "",
+          text: task.text || ""
+        }));
+      } else if (state.text || state.outputName) {
+        tasks = [{ outputName: state.outputName || "cosyvoice_demo_001.mp3", text: state.text || "" }];
+      }
+      renderTasks();
+      updateCounter();
+    }
+
+    function saveState() {
+      const state = {
+        apiKey: els.rememberKey.checked ? cleanSecret(els.apiKey.value) : "",
+        voice: els.voice.value.trim(),
+        selectedVoiceId: els.voice.value.trim(),
+        voiceProfiles,
+        model: els.model.value.trim(),
+        namePrefix: els.namePrefix.value.trim(),
+        volume: Number(els.volume.value),
+        speechRate: Number(els.speechRate.value),
+        pitchRate: Number(els.pitchRate.value),
+        tasks,
+        rememberKey: els.rememberKey.checked
+      };
+      localStorage.setItem(stateKey, JSON.stringify(state));
+    }
+
+    function updateCounter() {
+      const total = tasks.reduce((sum, task) => sum + task.text.length, 0);
+      const active = tasks.filter((task) => task.text.trim()).length;
+      counter.textContent = `${active} 条 / ${total} 字`;
+    }
+
+    function updateTuningLabels() {
+      volumeValue.textContent = String(Math.round(Number(els.volume.value)));
+      speechRateValue.textContent = Number(els.speechRate.value).toFixed(2);
+      pitchRateValue.textContent = Number(els.pitchRate.value).toFixed(2);
+      tuningSummary.textContent = `音量 ${volumeValue.textContent} · 语速 ${speechRateValue.textContent} · 音调 ${pitchRateValue.textContent}`;
+    }
+
+    function cleanSecret(value) {
+      return value.trim().replace(/^[\\"'“”‘’]+|[\\"'“”‘’]+$/g, "").trim();
+    }
+
+    function cleanNamePrefix(value) {
+      return value.trim().replace(/\.mp3$/i, "").replace(/[\\/:*?"<>|]+/g, "_").replace(/\s+/g, "_").replace(/^_+|_+$/g, "") || "cosyvoice_demo";
+    }
+
+    function numberedName(prefix, index) {
+      return `${cleanNamePrefix(prefix)}_${String(index + 1).padStart(3, "0")}.mp3`;
+    }
+
+    function inferPrefixFromTasks(taskItems) {
+      if (!Array.isArray(taskItems) || !taskItems[0]?.outputName) return "";
+      return taskItems[0].outputName.replace(/_\d{3}\.mp3$/i, "").replace(/\.mp3$/i, "");
+    }
+
+    function normalizeVoiceProfiles(rawProfiles, legacyVoice) {
+      const profiles = Array.isArray(rawProfiles) ? rawProfiles : [];
+      const normalized = profiles
+        .map((profile, index) => ({
+          alias: String(profile.alias || `音色 ${index + 1}`).trim(),
+          id: String(profile.id || "").trim()
+        }))
+        .filter((profile) => profile.id);
+
+      const oldVoice = String(legacyVoice || "").trim();
+      if (oldVoice && !normalized.some((profile) => profile.id === oldVoice)) {
+        normalized.unshift({ alias: "默认音色", id: oldVoice });
+      }
+      return normalized;
+    }
+
+    function renderVoiceOptions(selectedId = "") {
+      if (voiceProfiles.length === 0) {
+        els.voice.innerHTML = '<option value="">请点击齿轮配置音色</option>';
+        return;
+      }
+      els.voice.innerHTML = voiceProfiles.map((profile) => `
+        <option value="${escapeHtml(profile.id)}">${escapeHtml(profile.alias)}</option>
+      `).join("");
+      els.voice.value = selectedId && voiceProfiles.some((profile) => profile.id === selectedId)
+        ? selectedId
+        : voiceProfiles[0].id;
+    }
+
+    function renderVoiceProfileEditor() {
+      const editable = voiceProfiles.length > 0 ? voiceProfiles : [{ alias: "", id: "" }];
+      voiceProfileList.innerHTML = editable.map((profile) => `
+        <div class="profile-row">
+          <div>
+            <label>别名</label>
+            <input class="profile-alias" type="text" value="${escapeHtml(profile.alias)}" placeholder="例如 女声旁白">
+          </div>
+          <div>
+            <label>音色 ID</label>
+            <input class="profile-id" type="text" value="${escapeHtml(profile.id)}" placeholder="cosyvoice-v3.5-plus-bailian-...">
+          </div>
+          <button class="secondary remove-profile" type="button">删除</button>
+        </div>
+      `).join("");
+      voiceProfileList.querySelectorAll(".remove-profile").forEach((button) => {
+        button.addEventListener("click", () => button.closest(".profile-row").remove());
+      });
+    }
+
+    function readVoiceProfilesFromDialog() {
+      return Array.from(voiceProfileList.querySelectorAll(".profile-row"))
+        .map((row, index) => ({
+          alias: row.querySelector(".profile-alias").value.trim() || `音色 ${index + 1}`,
+          id: row.querySelector(".profile-id").value.trim()
+        }))
+        .filter((profile) => profile.id);
+    }
+
+    function openVoiceDialog() {
+      renderVoiceProfileEditor();
+      voiceDialog.showModal();
+    }
+
+    function setStatus(message, type = "") {
+      statusBox.className = `status ${type}`.trim();
+      statusBox.textContent = message;
+    }
+
+    function escapeHtml(value) {
+      return value.replace(/[&<>"']/g, (char) => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+      }[char]));
+    }
+
+    function renderTasks() {
+      generatedFiles = [];
+      taskList.innerHTML = tasks.map((task, index) => `
+        <div class="task" data-index="${index}">
+          <div class="task-row">
+            <div>
+              <label for="taskText-${index}">第 ${index + 1} 条文案</label>
+              <textarea id="taskText-${index}" class="task-text" placeholder="填写这一条要合成的文案">${escapeHtml(task.text)}</textarea>
+            </div>
+            <div>
+              <label for="outputName-${index}">音频名称</label>
+              <input id="outputName-${index}" class="task-output" type="text" value="${escapeHtml(task.outputName)}" placeholder="例如 001.mp3">
+            </div>
+            <div class="task-result" data-result-index="${index}">
+              等待生成
+            </div>
+            <div class="task-actions" data-action-index="${index}">
+              <button class="secondary remove-task" type="button" ${tasks.length <= 1 ? "disabled" : ""}>删除</button>
+              <div class="result-actions"></div>
+            </div>
+          </div>
+        </div>
+      `).join("");
+
+      taskList.querySelectorAll(".task").forEach((node) => {
+        const index = Number(node.dataset.index);
+        node.querySelector(".task-output").addEventListener("input", (event) => {
+          tasks[index].outputName = event.target.value;
+          saveState();
+        });
+        node.querySelector(".task-text").addEventListener("input", (event) => {
+          tasks[index].text = event.target.value;
+          updateCounter();
+          saveState();
+        });
+        node.querySelector(".remove-task").addEventListener("click", () => {
+          requestTaskDeletion([index], "single");
+        });
+      });
+    }
+
+    function nextOutputName() {
+      return numberedName(els.namePrefix.value || defaults.namePrefix, tasks.length);
+    }
+
+    function applyNumberedNames() {
+      const prefix = cleanNamePrefix(els.namePrefix.value);
+      els.namePrefix.value = prefix;
+      tasks = tasks.map((task, index) => ({ ...task, outputName: numberedName(prefix, index) }));
+      renderTasks();
+      updateCounter();
+      saveState();
+      setStatus(`已应用统一命名：${prefix}_001.mp3 起。`, "ok");
+    }
+
+    function renderBatchResults(results) {
+      generatedFiles = results
+        .filter((result) => result.ok && result.fileName)
+        .map((result) => ({
+          index: result.index,
+          fileName: result.fileName,
+          absolutePath: result.absolutePath || ""
+        }));
+      taskList.querySelectorAll(".task-result").forEach((node) => {
+        node.className = "task-result";
+        node.textContent = "未生成";
+      });
+      taskList.querySelectorAll(".task-actions .result-actions").forEach((node) => {
+        node.innerHTML = "";
+      });
+
+      results.forEach((result) => {
+        const target = taskList.querySelector(`[data-result-index="${result.index}"]`);
+        const actions = taskList.querySelector(`[data-action-index="${result.index}"] .result-actions`);
+        if (!target) return;
+        if (!result.ok) {
+          target.className = "task-result err";
+          target.innerHTML = `
+            <strong>${escapeHtml(result.fileName || `第 ${result.index + 1} 条`)}</strong>
+            <div>${escapeHtml(result.error || "生成失败")}</div>
+          `;
+          return;
+        }
+        const audioUrl = `${result.audioUrl}?t=${Date.now()}`;
+        target.className = "task-result ok";
+        target.innerHTML = `
+          <strong>${escapeHtml(result.fileName)}</strong>
+          <div>${escapeHtml(result.absolutePath)}</div>
+          <audio controls src="${escapeHtml(audioUrl)}"></audio>
+        `;
+        if (actions) {
+          actions.innerHTML = `
+            <a class="button" href="${escapeHtml(audioUrl)}" download="${escapeHtml(result.fileName)}">下载 MP3</a>
+            <button class="secondary copy-path" type="button" data-path="${escapeHtml(result.absolutePath)}">复制本地路径</button>
+          `;
+        }
+      });
+
+      taskList.querySelectorAll(".copy-path").forEach((button) => {
+        button.addEventListener("click", async () => {
+          await navigator.clipboard.writeText(button.dataset.path);
+          setStatus(`已复制：${button.dataset.path}`, "ok");
+        });
+      });
+    }
+
+    async function downloadAllGenerated() {
+      if (generatedFiles.length === 0) {
+        setStatus("还没有可批量下载的音频，请先生成成功后再下载。", "err");
+        return;
+      }
+
+      try {
+        const response = await fetch("/api/download-batch", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ files: generatedFiles.map((file) => file.fileName) })
+        });
+        if (!response.ok) {
+          const data = await response.json().catch(() => ({}));
+          throw new Error(data.error || "批量下载失败。");
+        }
+        const blob = await response.blob();
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `${cleanNamePrefix(els.namePrefix.value || defaults.namePrefix)}_batch.zip`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+        setStatus(`已打包下载 ${generatedFiles.length} 条音频。`, "ok");
+      } catch (error) {
+        setStatus(error.message || String(error), "err");
+      }
+    }
+
+    function generatedFilesForIndexes(indexes) {
+      const indexSet = new Set(indexes);
+      return generatedFiles.filter((file) => indexSet.has(file.index));
+    }
+
+    function openDeleteDialog({ mode, indexes, files }) {
+      pendingDeletion = { mode, indexes, files };
+      deleteDialogTitle.textContent = mode === "batch" ? "确认批量删除" : "确认删除这一条";
+      deleteDialogMessage.textContent = mode === "batch"
+        ? "将删除当前所有任务行，只保留第一条空任务。"
+        : "将删除当前这一条任务。";
+      deleteLocalFiles.checked = false;
+      deleteLocalFiles.disabled = files.length === 0;
+      deleteFileList.innerHTML = files.length
+        ? files.map((file) => `
+            <div class="delete-file">
+              <strong>${escapeHtml(file.fileName)}</strong>
+              <span>${escapeHtml(file.absolutePath || `outputs/${file.fileName}`)}</span>
+            </div>
+          `).join("")
+        : '<div class="delete-file">本次删除没有匹配到已经生成的本地 MP3 文件。</div>';
+      deleteDialog.showModal();
+    }
+
+    function requestTaskDeletion(indexes, mode) {
+      openDeleteDialog({
+        mode,
+        indexes,
+        files: generatedFilesForIndexes(indexes)
+      });
+    }
+
+    async function deleteGeneratedFiles(files) {
+      const response = await fetch("/api/delete-files", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ files: files.map((file) => file.fileName) })
+      });
+      const data = await response.json();
+      if (!response.ok || !data.ok) {
+        throw new Error(data.error || "删除本地文件失败。");
+      }
+      return Array.isArray(data.deleted) ? data.deleted : [];
+    }
+
+    function resetBatchTasks() {
+      const prefix = cleanNamePrefix(els.namePrefix.value || defaults.namePrefix);
+      els.namePrefix.value = prefix;
+      tasks = [{ outputName: numberedName(prefix, 0), text: "" }];
+      generatedFiles = [];
+      renderTasks();
+      updateCounter();
+      saveState();
+      setStatus(`已批量删除任务，仅保留 ${numberedName(prefix, 0)}。`, "ok");
+    }
+
+    function performSingleTaskDeletion(indexes) {
+      const indexSet = new Set(indexes);
+      tasks = tasks.filter((_task, index) => !indexSet.has(index));
+      generatedFiles = generatedFiles.filter((file) => !indexSet.has(file.index));
+      if (tasks.length === 0) {
+        tasks.push({ outputName: nextOutputName(), text: "" });
+      }
+      renderTasks();
+      updateCounter();
+      saveState();
+      setStatus("已删除当前任务。", "ok");
+    }
+
+    async function confirmPendingDeletion() {
+      if (!pendingDeletion) return;
+      const currentDeletion = pendingDeletion;
+      confirmDeleteDialog.disabled = true;
+      try {
+        let deleted = [];
+        if (deleteLocalFiles.checked && currentDeletion.files.length > 0) {
+          deleted = await deleteGeneratedFiles(currentDeletion.files);
+        }
+        if (currentDeletion.mode === "batch") {
+          resetBatchTasks();
+        } else {
+          performSingleTaskDeletion(currentDeletion.indexes);
+        }
+        if (deleted.length > 0) {
+          setStatus(`已删除任务，并清除 ${deleted.length} 个本地 MP3 文件。`, "ok");
+        }
+        deleteDialog.close();
+      } catch (error) {
+        setStatus(error.message || String(error), "err");
+      } finally {
+        confirmDeleteDialog.disabled = false;
+        pendingDeletion = null;
+      }
+    }
+
+    function closeDeleteDialog() {
+      pendingDeletion = null;
+      deleteDialog.close();
+    }
+
+    async function synthesize() {
+      saveState();
+      generate.disabled = true;
+      taskList.querySelectorAll(".task-result").forEach((node) => {
+        node.className = "task-result";
+        node.textContent = "排队中";
+      });
+      const activeItems = tasks
+        .map((task) => ({ outputName: task.outputName.trim(), text: task.text }))
+        .filter((task) => task.text.trim());
+      setStatus(`正在生成 ${activeItems.length} 条语音，请稍等...`);
+
+      try {
+        const response = await fetch("/api/synthesize-batch", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            apiKey: cleanSecret(els.apiKey.value),
+            voice: els.voice.value.trim(),
+            model: els.model.value.trim(),
+            volume: Number(els.volume.value),
+            speechRate: Number(els.speechRate.value),
+            pitchRate: Number(els.pitchRate.value),
+            items: activeItems
+          })
+        });
+        const data = await response.json();
+        if (!response.ok || !Array.isArray(data.results)) {
+          throw new Error(data.error || "生成失败。");
+        }
+
+        renderBatchResults(data.results);
+        const successCount = data.results.filter((result) => result.ok).length;
+        const failCount = data.results.length - successCount;
+        setStatus(`批量生成完成：成功 ${successCount} 条，失败 ${failCount} 条。`, failCount ? "err" : "ok");
+      } catch (error) {
+        setStatus(error.message || String(error), "err");
+      } finally {
+        generate.disabled = false;
+      }
+    }
+
+    function restoreDefaults() {
+      els.model.value = defaults.model;
+      els.volume.value = defaults.volume;
+      els.speechRate.value = defaults.speechRate;
+      els.pitchRate.value = defaults.pitchRate;
+      tasks = structuredClone(defaults.tasks);
+      renderTasks();
+      updateTuningLabels();
+      saveState();
+      updateCounter();
+      setStatus("已恢复示例文案。");
+    }
+
+    function clearSavedKey() {
+      els.apiKey.value = "";
+      els.rememberKey.checked = false;
+      saveState();
+      setStatus("已清空页面里保存的 API Key，请重新粘贴真实的百炼 DashScope API Key。");
+    }
+
+    ids.forEach((id) => {
+      els[id].addEventListener("input", () => {
+        updateTuningLabels();
+        saveState();
+      });
+      els[id].addEventListener("change", () => {
+        updateTuningLabels();
+        saveState();
+      });
+    });
+
+    generate.addEventListener("click", synthesize);
+    applyNamePrefix.addEventListener("click", applyNumberedNames);
+    downloadAll.addEventListener("click", downloadAllGenerated);
+    resetBatchTasksButton.addEventListener("click", () => {
+      requestTaskDeletion(tasks.map((_task, index) => index), "batch");
+    });
+    confirmDeleteDialog.addEventListener("click", confirmPendingDeletion);
+    cancelDeleteDialog.addEventListener("click", closeDeleteDialog);
+    cancelDeleteDialogTop.addEventListener("click", closeDeleteDialog);
+    voiceSettings.addEventListener("click", openVoiceDialog);
+    closeVoiceDialog.addEventListener("click", () => voiceDialog.close());
+    addVoiceProfile.addEventListener("click", () => {
+      const row = document.createElement("div");
+      row.className = "profile-row";
+      row.innerHTML = `
+        <div>
+          <label>别名</label>
+          <input class="profile-alias" type="text" placeholder="例如 女声旁白">
+        </div>
+        <div>
+          <label>音色 ID</label>
+          <input class="profile-id" type="text" placeholder="cosyvoice-v3.5-plus-bailian-...">
+        </div>
+        <button class="secondary remove-profile" type="button">删除</button>
+      `;
+      row.querySelector(".remove-profile").addEventListener("click", () => row.remove());
+      voiceProfileList.appendChild(row);
+    });
+    saveVoiceProfiles.addEventListener("click", () => {
+      const previous = els.voice.value;
+      voiceProfiles = readVoiceProfilesFromDialog();
+      renderVoiceOptions(previous);
+      saveState();
+      voiceDialog.close();
+      setStatus("音色配置已保存。", "ok");
+    });
+    addTask.addEventListener("click", () => {
+      tasks.push({ outputName: nextOutputName(), text: "" });
+      renderTasks();
+      updateCounter();
+      saveState();
+    });
+    clearBlankTasks.addEventListener("click", () => {
+      tasks = tasks.filter((task) => task.text.trim());
+      if (tasks.length === 0) {
+        tasks.push({ outputName: "cosyvoice_demo_001.mp3", text: "" });
+      }
+      renderTasks();
+      updateCounter();
+      saveState();
+      setStatus("已清空空白任务。");
+    });
+    reset.addEventListener("click", restoreDefaults);
+    clearKey.addEventListener("click", clearSavedKey);
+
+    loadState();
+    updateTuningLabels();
+  </script>
+</body>
+</html>
